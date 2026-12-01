@@ -75,7 +75,9 @@ async function handleTorrentCompletion(
     try {
       return await readdir(getCategoryPath(category));
     } catch (error) {
-      if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+      const fsError = error as NodeJS.ErrnoException;
+
+      if (fsError.code === 'ENOENT') {
         return [];
       }
 
