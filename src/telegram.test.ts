@@ -8,14 +8,14 @@ describe('formatTelegramMessage', () => {
   it('should format a torrent with no complete wanted files', () => {
     const helper = makeFormatHelper('Pet Shop of Horrors - Complete');
 
-    expect(helper.formatNoCompleteFiles()).toBe(
-      [
-        '📥 Torrent skipped',
-        '*Pet Shop of Horrors \\- Complete*',
-        '',
-        '⚠️ No wanted files are complete',
-      ].join('\n'),
-    );
+    const expectedMessage = [
+      '📥 Torrent skipped',
+      '*Pet Shop of Horrors \\- Complete*',
+      '',
+      '⚠️ No wanted files are complete',
+    ].join('\n');
+
+    expect(helper.formatNoCompleteFiles()).toBe(expectedMessage);
   });
 
   it('should format message with series files', () => {
@@ -68,20 +68,20 @@ describe('formatTelegramMessage', () => {
       torrentMoved: true,
     });
 
-    expect(message).toBe(
-      [
-        '📥 Torrent organized',
-        '*Breaking\\.Bad\\.S01\\.1080p\\.BluRay*',
-        '',
-        '🧪 Complete first season of Breaking Bad',
-        '',
-        '📺 Breaking Bad',
-        '\\- Season 1 Episode 1→3',
-        '',
-        '♻️ Linked: 1 files',
-        '🗄️ Torrent moved to seeding directory',
-      ].join('\n'),
-    );
+    const expectedMessage = [
+      '📥 Torrent organized',
+      '*Breaking\\.Bad\\.S01\\.1080p\\.BluRay*',
+      '',
+      '🧪 Complete first season of Breaking Bad',
+      '',
+      '📺 Breaking Bad',
+      '\\- Season 1 Episode 1→3',
+      '',
+      '♻️ Linked: 1 files',
+      '🗄️ Torrent moved to seeding directory',
+    ].join('\n');
+
+    expect(message).toBe(expectedMessage);
   });
 
   it('should format message with movie files', () => {
@@ -113,18 +113,18 @@ describe('formatTelegramMessage', () => {
       torrentMoved: false,
     });
 
-    expect(message).toBe(
-      [
-        '📥 Torrent organized',
-        '*The\\.Dark\\.Knight\\.2008\\.1080p\\.BluRay*',
-        '',
-        '🦇 Christopher Nolan Batman film',
-        '',
-        '🎬 The Dark Knight',
-        '',
-        '⚠️ Torrent left in download directory',
-      ].join('\n'),
-    );
+    const expectedMessage = [
+      '📥 Torrent organized',
+      '*The\\.Dark\\.Knight\\.2008\\.1080p\\.BluRay*',
+      '',
+      '🦇 Christopher Nolan Batman film',
+      '',
+      '🎬 The Dark Knight',
+      '',
+      '⚠️ Torrent left in download directory',
+    ].join('\n');
+
+    expect(message).toBe(expectedMessage);
   });
 
   it('should include configured category labels', () => {
@@ -221,23 +221,23 @@ describe('formatTelegramMessage', () => {
       torrentMoved: false,
     });
 
-    expect(message).toBe(
-      [
-        '📥 Torrent organized',
-        '*Mixed\\.TV\\.Pack*',
-        '',
-        '🧪 Various TV episodes',
-        '',
-        '📺 Breaking Bad',
-        '\\- Season 1 Episode 1',
-        '\\- Season 2 Episode 1',
-        '',
-        '📺 Better Call Saul',
-        '\\- Season 1 Episode 1',
-        '',
-        '⚠️ Torrent left in download directory',
-      ].join('\n'),
-    );
+    const expectedMessage = [
+      '📥 Torrent organized',
+      '*Mixed\\.TV\\.Pack*',
+      '',
+      '🧪 Various TV episodes',
+      '',
+      '📺 Breaking Bad',
+      '\\- Season 1 Episode 1',
+      '\\- Season 2 Episode 1',
+      '',
+      '📺 Better Call Saul',
+      '\\- Season 1 Episode 1',
+      '',
+      '⚠️ Torrent left in download directory',
+    ].join('\n');
+
+    expect(message).toBe(expectedMessage);
   });
 
   it('should format message with mixed movies and series', () => {
@@ -284,21 +284,21 @@ describe('formatTelegramMessage', () => {
       torrentMoved: false,
     });
 
-    expect(message).toBe(
-      [
-        '📥 Torrent organized',
-        '*Mixed\\.Content\\.Pack*',
-        '',
-        '🎥 Mixed movies and TV content',
-        '',
-        '📺 Westworld',
-        '\\- Season 1 Episode 1',
-        '🎬 Inception',
-        '🎬 Interstellar',
-        '',
-        '⚠️ Torrent left in download directory',
-      ].join('\n'),
-    );
+    const expectedMessage = [
+      '📥 Torrent organized',
+      '*Mixed\\.Content\\.Pack*',
+      '',
+      '🎥 Mixed movies and TV content',
+      '',
+      '📺 Westworld',
+      '\\- Season 1 Episode 1',
+      '🎬 Inception',
+      '🎬 Interstellar',
+      '',
+      '⚠️ Torrent left in download directory',
+    ].join('\n');
+
+    expect(message).toBe(expectedMessage);
   });
 
   it('should handle empty files array', () => {
@@ -323,16 +323,16 @@ describe('formatTelegramMessage', () => {
       torrentMoved: false,
     });
 
-    expect(message).toBe(
-      [
-        '📥 Torrent organized',
-        '*Empty\\.Torrent*',
-        '',
-        '😶 No relevant files found',
-        '',
-        '⚠️ Torrent left in download directory',
-      ].join('\n'),
-    );
+    const expectedMessage = [
+      '📥 Torrent organized',
+      '*Empty\\.Torrent*',
+      '',
+      '😶 No relevant files found',
+      '',
+      '⚠️ Torrent left in download directory',
+    ].join('\n');
+
+    expect(message).toBe(expectedMessage);
   });
 
   it('should group episodes correctly in ranges', () => {
@@ -394,19 +394,19 @@ describe('formatTelegramMessage', () => {
       torrentMoved: false,
     });
 
-    expect(message).toBe(
-      [
-        '📥 Torrent organized',
-        '*Series\\.Season\\.Pack*',
-        '',
-        '👑 Complete season with sequential episodes',
-        '',
-        '📺 Game of Thrones',
-        '\\- Season 1 Episode 1→3, 5',
-        '',
-        '⚠️ Torrent left in download directory',
-      ].join('\n'),
-    );
+    const expectedMessage = [
+      '📥 Torrent organized',
+      '*Series\\.Season\\.Pack*',
+      '',
+      '👑 Complete season with sequential episodes',
+      '',
+      '📺 Game of Thrones',
+      '\\- Season 1 Episode 1→3, 5',
+      '',
+      '⚠️ Torrent left in download directory',
+    ].join('\n');
+
+    expect(message).toBe(expectedMessage);
   });
 
   it('should sort episodes correctly with double digit numbers', () => {
@@ -477,19 +477,19 @@ describe('formatTelegramMessage', () => {
       torrentMoved: false,
     });
 
-    expect(message).toBe(
-      [
-        '📥 Torrent organized',
-        '*Series\\.Full\\.Season*',
-        '',
-        '📝 Season with episodes 1\\-11 in mixed order',
-        '',
-        '📺 Test Series',
-        '\\- Season 2 Episode 1→2, 9→11',
-        '',
-        '⚠️ Torrent left in download directory',
-      ].join('\n'),
-    );
+    const expectedMessage = [
+      '📥 Torrent organized',
+      '*Series\\.Full\\.Season*',
+      '',
+      '📝 Season with episodes 1\\-11 in mixed order',
+      '',
+      '📺 Test Series',
+      '\\- Season 2 Episode 1→2, 9→11',
+      '',
+      '⚠️ Torrent left in download directory',
+    ].join('\n');
+
+    expect(message).toBe(expectedMessage);
   });
 
   it('should escape markdown in error lines', () => {
