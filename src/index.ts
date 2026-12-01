@@ -6,7 +6,7 @@ import {TelegramBot} from 'typescript-telegram-bot-api';
 import {readdir} from 'node:fs/promises';
 
 import {createAgent} from './agent';
-import {createConfig} from './config';
+import {createConfig, type Config} from './config';
 import {getCompleteWantedFiles, organizeFiles, unrarFile} from './files';
 import {makeFormatHelper} from './telegram';
 
@@ -24,8 +24,15 @@ async function main() {
 
   const chat = new TelegramBot({botToken: config.telegram.token});
 
-  const torrentId = config.torrentHash;
-  const torrent = await client.getTorrent(torrentId);
+  await handleTorrentCompletion(config, client, chat);
+}
+
+async function handleTorrentCompletion(
+  config: Config,
+  client: Transmission,
+  chat: TelegramBot,
+) {
+  const torrent = await client.getTorrent(config.torrentHash);
 
   const helper = makeFormatHelper(torrent.name, config.categories);
 
@@ -109,18 +116,19 @@ async function main() {
   const {moved, linked, exists, errors} = organized;
 
   // Only move torrents if we successfully organize the torrent
-  const moveTorrent =
-    [...moved, ...linked].length > 0 && errors.length === 0 && exists.length === 0;
-  const moveCompleteDir = config.moveCompleteDir;
+  const moveCompleteDir =
+    moved.length + linked.length > 0 && errors.length === 0 && exists.length === 0
+      ? config.moveCompleteDir
+      : undefined;
 
-  if (moveTorrent && moveCompleteDir) {
-    await client.moveTorrent(torrentId, moveCompleteDir);
+  if (moveCompleteDir) {
+    await client.moveTorrent(config.torrentHash, moveCompleteDir);
   }
 
   const telegramMessage = helper.formatTorrentResults({
     classification,
     organized,
-    torrentMoved: moveTorrent && Boolean(moveCompleteDir),
+    torrentMoved: Boolean(moveCompleteDir),
   });
 
   await replaceMessage(telegramMessage);

@@ -61,6 +61,24 @@ function formatMovieFiles(categories: Map<string, string>, files: FileLayoutMovi
     .join('\n');
 }
 
+function formatClassifiedFiles(
+  categoryLabels: Map<string, string>,
+  files: ClassificationResult['files'],
+) {
+  const series = files.filter(f => f.layout === 'series');
+  const movies = files.filter(f => f.layout === 'movie');
+
+  const seriesList = Object.values(
+    groupBy(series, file => `${file.category}\0${file.seriesTitle}`),
+  )
+    .map(files => formatSeriesFiles(categoryLabels, files[0].seriesTitle, files))
+    .join('\n\n');
+
+  const movieList = formatMovieFiles(categoryLabels, movies);
+
+  return [seriesList, movieList].filter(Boolean);
+}
+
 export function makeFormatHelper(torrentName: string, categories: CategoryConfig[] = []) {
   const categoryLabels = new Map(
     categories.map(category => [category.id, category.label] as const),
@@ -94,26 +112,7 @@ export function makeFormatHelper(torrentName: string, categories: CategoryConfig
       '',
     ];
 
-    const series = classification.files.filter(f => f.layout === 'series');
-    const movies = classification.files.filter(f => f.layout === 'movie');
-
-    const seriesList = Object.values(
-      groupBy(series, file => `${file.category}\0${file.seriesTitle}`),
-    )
-      .map(files => formatSeriesFiles(categoryLabels, files[0].seriesTitle, files))
-      .join('\n\n');
-
-    if (seriesList) {
-      lines.push(seriesList);
-    }
-
-    const movieList = formatMovieFiles(categoryLabels, movies);
-
-    if (movieList) {
-      lines.push(movieList);
-    }
-
-    lines.push('');
+    lines.push(...formatClassifiedFiles(categoryLabels, classification.files), '');
 
     const {errors, exists, linked, moved} = organized;
 

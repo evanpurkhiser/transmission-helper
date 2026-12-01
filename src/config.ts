@@ -100,13 +100,7 @@ function mergeConfig(base: FileConfig, override: FileConfig): FileConfig {
   };
 }
 
-function envConfig(env: Record<string, string | undefined>): FileConfig {
-  const config: FileConfig = {};
-
-  if (env.OPENAI_API_KEY) {
-    config.openaiApiKey = env.OPENAI_API_KEY;
-  }
-
+function envTransmissionConfig(env: Record<string, string | undefined>) {
   const transmission: NonNullable<FileConfig['transmission']> = {};
 
   if (env.TRANSMISSION_BASE_URL) {
@@ -120,6 +114,18 @@ function envConfig(env: Record<string, string | undefined>): FileConfig {
   if (env.TRANSMISSION_PASSWORD) {
     transmission.password = env.TRANSMISSION_PASSWORD;
   }
+
+  return transmission;
+}
+
+function envConfig(env: Record<string, string | undefined>): FileConfig {
+  const config: FileConfig = {};
+
+  if (env.OPENAI_API_KEY) {
+    config.openaiApiKey = env.OPENAI_API_KEY;
+  }
+
+  const transmission = envTransmissionConfig(env);
 
   if (Object.keys(transmission).length > 0) {
     config.transmission = transmission;
