@@ -108,13 +108,13 @@ describe('createConfig', () => {
   });
 
   it('requires categories from yaml', async () => {
-    await expect(
-      createConfig({
-        ...baseEnv,
-        MOVIES_DIR: '/media/movies',
-        TV_SERIES_DIR: '/media/series',
-      }),
-    ).rejects.toThrowError();
+    const configLoad = createConfig({
+      ...baseEnv,
+      MOVIES_DIR: '/media/movies',
+      TV_SERIES_DIR: '/media/series',
+    });
+
+    await expect(configLoad).rejects.toThrowError();
   });
 
   it('requires category layout', async () => {
@@ -131,12 +131,12 @@ describe('createConfig', () => {
       ].join('\n'),
     );
 
-    await expect(
-      createConfig({
-        ...baseEnv,
-        TRANSMISSION_HELPER_CONFIG: configPath,
-      }),
-    ).rejects.toThrowError();
+    const configLoad = createConfig({
+      ...baseEnv,
+      TRANSMISSION_HELPER_CONFIG: configPath,
+    });
+
+    await expect(configLoad).rejects.toThrowError();
   });
 
   it('requires category examples', async () => {
@@ -154,12 +154,12 @@ describe('createConfig', () => {
       ].join('\n'),
     );
 
-    await expect(
-      createConfig({
-        ...baseEnv,
-        TRANSMISSION_HELPER_CONFIG: configPath,
-      }),
-    ).rejects.toThrowError();
+    const configLoad = createConfig({
+      ...baseEnv,
+      TRANSMISSION_HELPER_CONFIG: configPath,
+    });
+
+    await expect(configLoad).rejects.toThrowError();
   });
 
   it('requires torrent hash from env', async () => {
@@ -184,13 +184,13 @@ describe('createConfig', () => {
       ].join('\n'),
     );
 
-    await expect(
-      createConfig({
-        ...baseEnv,
-        TRANSMISSION_HELPER_CONFIG: configPath,
-        TORRENT_HASH: undefined,
-      }),
-    ).rejects.toThrowError();
+    const configLoad = createConfig({
+      ...baseEnv,
+      TRANSMISSION_HELPER_CONFIG: configPath,
+      TORRENT_HASH: undefined,
+    });
+
+    await expect(configLoad).rejects.toThrowError();
 
     const config = await createConfig({
       ...baseEnv,
