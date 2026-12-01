@@ -11,21 +11,6 @@ export interface FormatTorrentResultOptions {
   torrentMoved: boolean;
 }
 
-function formatOrganizationDetails({errors, exists, linked, moved}: OrganizationResult) {
-  return [
-    ...(linked.length ? [`♻️ Linked: ${linked.length} files`] : []),
-    ...(moved.length ? [`🗂️ Moved: ${moved.length} files`] : []),
-    ...(exists.length ? [`⚠️ Skipped: ${exists.length} files \\(already exist\\)`] : []),
-    ...(errors.length
-      ? [
-          `❌ Errors: ${errors.length} files`,
-          ...errors.map(error => escapeMarkdown(`- ${error.error}`)),
-          '',
-        ]
-      : []),
-  ];
-}
-
 function stringRange(nums: number[]): string[] {
   const groupedRanges = groupBy(
     nums.map((num, index) => ({num, index})),
@@ -76,6 +61,24 @@ function formatMovieFiles(categories: Map<string, string>, files: FileLayoutMovi
     .join('\n');
 }
 
+function formatClassifiedFiles(
+  categoryLabels: Map<string, string>,
+  files: ClassificationResult['files'],
+) {
+  const series = files.filter(f => f.layout === 'series');
+  const movies = files.filter(f => f.layout === 'movie');
+
+  const seriesList = Object.values(
+    groupBy(series, file => `${file.category}\0${file.seriesTitle}`),
+  )
+    .map(files => formatSeriesFiles(categoryLabels, files[0].seriesTitle, files))
+    .join('\n\n');
+
+  const movieList = formatMovieFiles(categoryLabels, movies);
+
+  return [seriesList, movieList].filter(Boolean);
+}
+
 export function makeFormatHelper(torrentName: string, categories: CategoryConfig[] = []) {
   const categoryLabels = new Map(
     categories.map(category => [category.id, category.label] as const),
@@ -109,33 +112,30 @@ export function makeFormatHelper(torrentName: string, categories: CategoryConfig
       '',
     ];
 
-    const series = classification.files.filter(f => f.layout === 'series');
-    const movies = classification.files.filter(f => f.layout === 'movie');
+    lines.push(...formatClassifiedFiles(categoryLabels, classification.files), '');
 
-    const seriesList = Object.values(
-      groupBy(series, file => `${file.category}\0${file.seriesTitle}`),
-    )
-      .map(files => formatSeriesFiles(categoryLabels, files[0].seriesTitle, files))
-      .join('\n\n');
+    const {errors, exists, linked, moved} = organized;
 
-    if (seriesList) {
-      lines.push(seriesList);
+    if (linked.length > 0) {
+      lines.push(`♻️ Linked: ${linked.length} files`);
+    }
+    if (moved.length > 0) {
+      lines.push(`🗂️ Moved: ${moved.length} files`);
+    }
+    if (exists.length > 0) {
+      lines.push(`⚠️ Skipped: ${exists.length} files \\(already exist\\)`);
+    }
+    if (errors.length > 0) {
+      lines.push(`❌ Errors: ${errors.length} files`);
+      lines.push(...errors.map(i => escapeMarkdown(`- ${i.error}`)));
+      lines.push('');
     }
 
-    const movieList = formatMovieFiles(categoryLabels, movies);
-
-    if (movieList) {
-      lines.push(movieList);
+    if (torrentMoved) {
+      lines.push('🗄️ Torrent moved to seeding directory');
+    } else {
+      lines.push('⚠️ Torrent left in download directory');
     }
-
-    lines.push('');
-
-    lines.push(
-      ...formatOrganizationDetails(organized),
-      torrentMoved
-        ? '🗄️ Torrent moved to seeding directory'
-        : '⚠️ Torrent left in download directory',
-    );
 
     return lines
       .join('\n')

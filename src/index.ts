@@ -6,53 +6,64 @@ import {TelegramBot} from 'typescript-telegram-bot-api';
 import {readdir} from 'node:fs/promises';
 
 import {createAgent} from './agent';
-import {createConfig, type CategoryConfig, type Config} from './config';
+import {createConfig, type Config} from './config';
 import {getCompleteWantedFiles, organizeFiles, unrarFile} from './files';
 import {makeFormatHelper} from './telegram';
 
-async function startTelegramUpdate(
+async function main() {
+  const config = await createConfig(process.env);
+
+  init({dsn: config.sentryDsn});
+  setDefaultOpenAIKey(config.openaiApiKey);
+
+  const client = new Transmission({
+    baseUrl: config.transmission.baseUrl,
+    username: config.transmission.username,
+    password: config.transmission.password,
+  });
+
+  const chat = new TelegramBot({botToken: config.telegram.token});
+
+  await handleTorrentCompletion(config, client, chat);
+}
+
+async function handleTorrentCompletion(
+  config: Config,
+  client: Transmission,
   chat: TelegramBot,
-  chatId: Config['telegram']['chatId'],
-  text: string,
 ) {
+  const torrentId = config.torrentHash;
+  const torrent = await client.getTorrent(torrentId);
+
+  const helper = makeFormatHelper(torrent.name, config.categories);
+
   const message = await chat.sendMessage({
-    text,
-    chat_id: chatId,
+    text: helper.formatTorrentFinished(),
+    chat_id: config.telegram.chatId,
     parse_mode: 'MarkdownV2',
   });
 
-  return async (updatedText: string) => {
-    await chat.deleteMessage({chat_id: chatId, message_id: message.message_id});
-    return chat.sendMessage({
-      chat_id: chatId,
-      parse_mode: 'MarkdownV2',
-      text: updatedText,
+  async function replaceMessage(text: string) {
+    await chat.deleteMessage({
+      chat_id: config.telegram.chatId,
+      message_id: message.message_id,
     });
-  };
-}
-
-async function moveOrganizedTorrent(
-  client: Transmission,
-  torrentId: string,
-  {moved, linked, exists, errors}: Awaited<ReturnType<typeof organizeFiles>>,
-  destination?: string,
-) {
-  if (
-    !destination ||
-    moved.length + linked.length === 0 ||
-    errors.length ||
-    exists.length
-  ) {
-    return false;
+    return chat.sendMessage({
+      chat_id: config.telegram.chatId,
+      parse_mode: 'MarkdownV2',
+      text,
+    });
   }
 
-  await client.moveTorrent(torrentId, destination);
-  return true;
-}
+  const fileNames = getCompleteWantedFiles(torrent.raw.files, torrent.raw.fileStats);
 
-function categoryLookups(categories: readonly CategoryConfig[]) {
+  if (fileNames.length === 0) {
+    await replaceMessage(helper.formatNoCompleteFiles());
+    return;
+  }
+
   function getCategoryPath(categoryId: string) {
-    const category = categories.find(category => category.id === categoryId);
+    const category = config.categories.find(category => category.id === categoryId);
 
     if (!category) {
       throw new Error(`Unknown organization category: ${categoryId}`);
@@ -84,41 +95,10 @@ function categoryLookups(categories: readonly CategoryConfig[]) {
     return titles.find(title => title.toLowerCase() === name.toLowerCase()) ?? null;
   }
 
-  return {listCategoryTitles, checkCategoryTitleExists};
-}
-
-async function main() {
-  const config = await createConfig(process.env);
-
-  init({dsn: config.sentryDsn});
-  setDefaultOpenAIKey(config.openaiApiKey);
-
-  const client = new Transmission({
-    baseUrl: config.transmission.baseUrl,
-    username: config.transmission.username,
-    password: config.transmission.password,
-  });
-
-  const chat = new TelegramBot({botToken: config.telegram.token});
-  const torrentId = config.torrentHash;
-  const torrent = await client.getTorrent(torrentId);
-  const helper = makeFormatHelper(torrent.name, config.categories);
-  const replaceMessage = await startTelegramUpdate(
-    chat,
-    config.telegram.chatId,
-    helper.formatTorrentFinished(),
-  );
-
-  const fileNames = getCompleteWantedFiles(torrent.raw.files, torrent.raw.fileStats);
-
-  if (fileNames.length === 0) {
-    await replaceMessage(helper.formatNoCompleteFiles());
-    return;
-  }
-
   const agent = createAgent({
     categories: config.categories,
-    ...categoryLookups(config.categories),
+    listCategoryTitles,
+    checkCategoryTitleExists,
     unrarFile: ({rarFilePath}) => unrarFile(torrent.savePath, rarFilePath),
   });
 
@@ -134,20 +114,25 @@ async function main() {
     config,
   );
 
-  const torrentMoved = await moveOrganizedTorrent(
-    client,
-    torrentId,
-    organized,
-    config.moveCompleteDir,
+  const {moved, linked, exists, errors} = organized;
+
+  // Only move torrents if we successfully organize the torrent
+  const moveCompleteDir =
+    moved.length + linked.length > 0 && errors.length === 0 && exists.length === 0
+      ? config.moveCompleteDir
+      : undefined;
+
+  if (moveCompleteDir) {
+    await client.moveTorrent(torrentId, moveCompleteDir);
+  }
+
+  await replaceMessage(
+    helper.formatTorrentResults({
+      classification,
+      organized,
+      torrentMoved: Boolean(moveCompleteDir),
+    }),
   );
-
-  const telegramMessage = helper.formatTorrentResults({
-    classification,
-    organized,
-    torrentMoved,
-  });
-
-  await replaceMessage(telegramMessage);
 }
 
 main();
