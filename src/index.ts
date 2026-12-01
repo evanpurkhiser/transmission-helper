@@ -32,8 +32,7 @@ async function handleTorrentCompletion(
   client: Transmission,
   chat: TelegramBot,
 ) {
-  const torrentId = config.torrentHash;
-  const torrent = await client.getTorrent(torrentId);
+  const torrent = await client.getTorrent(config.torrentHash);
 
   const helper = makeFormatHelper(torrent.name, config.categories);
 
@@ -123,16 +122,16 @@ async function handleTorrentCompletion(
       : undefined;
 
   if (moveCompleteDir) {
-    await client.moveTorrent(torrentId, moveCompleteDir);
+    await client.moveTorrent(config.torrentHash, moveCompleteDir);
   }
 
-  await replaceMessage(
-    helper.formatTorrentResults({
-      classification,
-      organized,
-      torrentMoved: Boolean(moveCompleteDir),
-    }),
-  );
+  const telegramMessage = helper.formatTorrentResults({
+    classification,
+    organized,
+    torrentMoved: Boolean(moveCompleteDir),
+  });
+
+  await replaceMessage(telegramMessage);
 }
 
 main();
